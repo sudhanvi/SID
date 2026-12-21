@@ -34,6 +34,24 @@ def _explicit_latest(image: str) -> bool:
     return last_component.rsplit(":", 1)[-1].lower() == "latest" and "@sha256:" not in image
 
 
+COMPOSE_IMAGE = re.compile(r"^\s*image\s*:\s*[\'\"]?(?P<image>[^\s\'\"#]+)")
+
+
+def _is_compose_file(name: str) -> bool:
+    return name in {"compose.yml", "compose.yaml"} or (
+        name.startswith("docker-compose") and name.endswith((".yml", ".yaml"))
+    )
+
+
+def _image_reference(name: str, line: str) -> str | None:
+    if name == "dockerfile" or name.startswith("dockerfile."):
+        return _image_reference_from_from(line.strip())
+    if _is_compose_file(name):
+        match = COMPOSE_IMAGE.match(line)
+        return match.group("image") if match else None
+    return None
+
+
 def scan_latest_tags(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     for path in sorted(root.rglob("*")):
@@ -43,7 +61,7 @@ def scan_latest_tags(root: Path) -> list[Finding]:
         if any(part.lower() in SKIP_PARTS for part in relative.parts):
             continue
         name = path.name.lower()
-        if name != "dockerfile" and not name.startswith("dockerfile."):
+        if not (name == "dockerfile" or name.startswith("dockerfile.") or _is_compose_file(name)):
             continue
         try:
             if path.stat().st_size > 1_000_000:
@@ -53,14 +71,14 @@ def scan_latest_tags(root: Path) -> list[Finding]:
             continue
 
         for number, line in enumerate(lines, 1):
-            image = _image_reference_from_from(line.strip())
+            image = _image_reference(name, line)
             if not image or image.lower() == "scratch" or not _explicit_latest(image):
                 continue
             findings.append(Finding(
                 "SID-CORE-001",
-                "Docker base image explicitly uses the latest tag",
+                "Container image explicitly uses the latest tag",
                 "medium",
-                f"Base image {image} uses the mutable latest tag.",
+                f"Image {image} uses the mutable latest tag.",
                 relative.as_posix(),
                 number,
                 "Replace :latest with a reviewed version tag and pin the approved image by digest.",

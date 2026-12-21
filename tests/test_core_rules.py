@@ -28,6 +28,14 @@ class CoreSecurityRulesTests(unittest.TestCase):
         found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"})
         self.assertIn("SID-CORE-001", self.ids(found))
 
+    def test_core_latest_rule_covers_compose_images(self):
+        found = self.scan({"docker-compose.yml": "services:\n  cache:\n    image: redis:latest\n"})
+        self.assertIn("SID-CORE-001", self.ids(found))
+        found = self.scan({"compose.yaml": "services:\n  web:\n    image: 'nginx:1.27'\n  db:\n    image: postgres\n"})
+        self.assertNotIn("SID-CORE-001", self.ids(found))
+        found = self.scan({"docker-compose.yml": "services:\n  a:\n    image: redis:latest@sha256:" + "a" * 64 + "\n"})
+        self.assertNotIn("SID-CORE-001", self.ids(found))
+
     def test_core_latest_rule_handles_platform_and_multistage_from(self):
         source = (
             "FROM --platform=linux/amd64 registry.example:5000/team/app:latest AS build\n"
