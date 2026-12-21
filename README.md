@@ -22,11 +22,9 @@ SID scans repository configuration before it becomes a production problem. Its c
 | GitHub Actions | `SID-CI-004` | Medium | Checkout persists its authentication token in local Git configuration. |
 | GitHub Actions | `SID-CI-005` | Critical | A `pull_request_target` job checks out the pull-request head. |
 | GitHub Actions | `SID-CI-006` | High | Untrusted issue or pull-request text is interpolated directly into a shell `run` script. |
-| GitHub Actions | `SID-CI-007` | Medium | A reusable workflow inherits all caller secrets. |
 | GitHub Actions | `SID-CI-008` | High | A workflow pipes a remote download directly into a shell. |
 | Dockerfile | `SID-DKR-001` | Medium | A base image is untagged or uses a mutable `latest` tag instead of an immutable digest. |
 | Dockerfile | `SID-DKR-002` | High | The runtime user is explicitly root. |
-| Dockerfile | `SID-DKR-003` | Medium | `ADD` downloads remote content. |
 | Dockerfile | `SID-DKR-004` | High | A build step pipes a remote script into a shell. |
 | Dockerfile | `SID-DKR-005` | Critical | A likely credential is hard-coded in an `ARG` or `ENV` value. |
 | Dockerfile | `SID-DKR-006` | Medium | No `USER` instruction is declared. |
