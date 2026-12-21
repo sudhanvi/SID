@@ -16,6 +16,7 @@ SID scans repository configuration before it becomes a production problem. Its c
 
 | Area | Rule | Severity | Check |
 |---|---|---:|---|
+| GitHub Actions | `SID-CI-000` | High | A workflow YAML file cannot be parsed. |
 | GitHub Actions | `SID-CI-001` | High | External actions and reusable workflows are not pinned to a full commit SHA. |
 | GitHub Actions | `SID-CI-002` | Medium | A job has no explicit token permission policy and the workflow has no top-level policy. |
 | GitHub Actions | `SID-CI-003` | High | Workflow or job grants `write-all` token permissions. |
@@ -42,9 +43,9 @@ SID scans repository configuration before it becomes a production problem. Its c
 | Kubernetes | `SID-K8S-009` | High | A container adds all Linux capabilities. |
 | Kubernetes | `SID-K8S-010` | High | A seccomp profile is set to `Unconfined`. |
 | Kubernetes | `SID-K8S-011` | Medium | A container binds a host port. |
-| Terraform | `SID-TF-001` | High | SSH ingress is open to `0.0.0.0/0`. |
-| Terraform | `SID-TF-002` | High | RDP ingress is open to `0.0.0.0/0`. |
-| Terraform | `SID-TF-003` | High | An S3 bucket ACL is `public-read`. |
+| Terraform | `SID-TF-001` | High | SSH is reachable through a public CIDR or wide port range. |
+| Terraform | `SID-TF-002` | High | RDP is reachable through a public CIDR or wide port range. |
+| Terraform | `SID-TF-003` | High | An S3 bucket ACL grants public or broad authenticated access. |
 | Terraform | `SID-TF-004` | Medium | A database is configured as publicly accessible. |
 
 Severity is a prioritisation aid, not proof of exploitability. Review every finding in the context of the application and deployment architecture.
