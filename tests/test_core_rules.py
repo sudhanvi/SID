@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from sid.ai_triage import triage_findings
+from sid.ai_triage import API_VERSION, DEFAULT_MODEL, triage_findings
 from sid.cli import _config_value, _load_config, _status, _upsert_pr_comment
 from sid.scanner import scan_path
 
@@ -23,6 +23,48 @@ class CoreSecurityRulesTests(unittest.TestCase):
 
     def ids(self, findings):
         return {finding.rule_id for finding in findings}
+
+    def test_default_core_pack_detects_explicit_docker_latest_tag(self):
+        found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"})
+        self.assertIn("SID-CORE-001", self.ids(found))
+
+    def test_core_latest_rule_handles_platform_and_multistage_from(self):
+        source = (
+            "FROM --platform=linux/amd64 registry.example:5000/team/app:latest AS build\n"
+            "FROM node:22 AS runtime\n"
+        )
+        found = self.scan({"Dockerfile": source})
+        latest = [item for item in found if item.rule_id == "SID-CORE-001"]
+        self.assertEqual(len(latest), 1)
+        self.assertEqual(latest[0].line, 1)
+
+    def test_core_latest_rule_does_not_flag_digest_pinned_latest_or_version_tags(self):
+        source = (
+            "FROM node:latest@sha256:" + ("a" * 64) + "\n"
+            "FROM node:22\n"
+            "FROM scratch\n"
+        )
+        self.assertNotIn("SID-CORE-001", self.ids(self.scan({"Dockerfile": source})))
+
+    def test_anthropic_api_version_and_action_model_default_match_configuration(self):
+        import yaml
+        repository = Path(__file__).resolve().parents[1]
+        config = yaml.safe_load((repository / ".sid.yml").read_text(encoding="utf-8"))
+        action = yaml.safe_load((repository / "action.yml").read_text(encoding="utf-8"))
+        self.assertEqual(API_VERSION, "2026-10-21")
+        self.assertEqual(DEFAULT_MODEL, config["ai"]["model"])
+        self.assertEqual(DEFAULT_MODEL, action["inputs"]["ai-model"]["default"])
+
+    def test_committed_core_env_fixture_is_tracked_in_this_repository(self):
+        repository = Path(__file__).resolve().parents[1]
+        fixture_root = repository / "tests" / "fixtures" / "vulnerable" / "core"
+        tracked = subprocess.run(
+            ["git", "-C", str(fixture_root), "ls-files", "--error-unmatch", "--", ".env"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+        self.assertEqual(tracked.returncode, 0, "The core corpus .env fixture must be tracked by the repository.")
+        found = scan_path(fixture_root, enabled_packs=["core"])
+        self.assertIn("SID-SEC-002", {item.rule_id for item in found})
 
     def test_hardcoded_source_secret_is_detected_without_echoing_value(self):
         secret = "example-secret-value-123456"
@@ -55,16 +97,43 @@ class CoreSecurityRulesTests(unittest.TestCase):
         findings = self.scan({"app.py": "print('hello')\n"})
         self.assertIn("SID-SEC-003", self.ids(findings))
 
-    def test_git_tracked_env_file_is_flagged_even_when_ignored(self):
+    def test_git_committed_env_file_is_flagged_even_when_ignored(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / ".gitignore").write_text(".env\n.env.*\n", encoding="utf-8")
-            (root / ".env").write_text("DATABASE_URL=not-a-real-credential\n", encoding="utf-8")
+            (root / ".env").write_text("DATABASE_URL=example-connection-string\n", encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "SID Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "sid-test@example.invalid"], cwd=root, check=True)
             subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
             subprocess.run(["git", "add", "-f", ".env"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-m", "commit env test fixture", "-q"], cwd=root, check=True)
+            tracked = subprocess.run(
+                ["git", "ls-files", "--error-unmatch", "--", ".env"],
+                cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+            self.assertEqual(tracked.returncode, 0, "Test precondition: .env must be tracked.")
             found = scan_path(root, enabled_packs=["core"])
             self.assertIn("SID-SEC-002", {item.rule_id for item in found})
+
+    def test_env_file_in_non_git_probe_is_not_reported_as_committed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".env").write_text("DATABASE_URL=example-connection-string\n", encoding="utf-8")
+            found = scan_path(root, enabled_packs=["core"])
+            self.assertNotIn("SID-SEC-002", {item.rule_id for item in found})
+
+    def test_untracked_ignored_env_file_in_git_repo_is_not_reported_as_committed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".gitignore").write_text(".env\n.env.*\n", encoding="utf-8")
+            (root / ".env").write_text("DATABASE_URL=example-connection-string\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "SID Test"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "sid-test@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
+            found = scan_path(root, enabled_packs=["core"])
+            self.assertNotIn("SID-SEC-002", {item.rule_id for item in found})
 
     def test_environment_read_missing_from_template_and_deploy_is_reported(self):
         source = "import os\nDATABASE_URL = os.getenv(\"DATABASE_URL\")\n"
