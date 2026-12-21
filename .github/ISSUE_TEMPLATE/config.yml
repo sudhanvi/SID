@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/sudhanvi/SID/security
+    about: Do not publish credentials or exploitable security details in a public issue. Use private vulnerability reporting from the repository Security tab when enabled.

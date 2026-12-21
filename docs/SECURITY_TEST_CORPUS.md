@@ -9,7 +9,7 @@ The fixture corpus is a deterministic regression set for SID's core secrets/conf
 - tests/fixtures/corpus.json declares each case and its expected rule IDs.
 - tests/test_corpus.py runs the real scanner and checks exact findings.
 
-Coverage includes source-code secrets, a Git-indexed .env file, missing .gitignore protection, environment variables missing from both the example template and deployment YAML, plus GitHub Actions, Dockerfiles, Kubernetes and Terraform.
+Coverage includes source-code secrets, a Git-committed .env file, non-Git and untracked .env negative cases, missing .gitignore protection, environment variables missing from both the example template and deployment YAML, default-pack Docker :latest detection, plus GitHub Actions, Dockerfiles, Kubernetes and Terraform.
 
 All credentials and infrastructure identifiers are synthetic. No real secrets should ever be used in a fixture. The .env file in the vulnerable fixture contains only a harmless placeholder value.
 

@@ -253,13 +253,6 @@ def _scan_docker(path: Path, text: str, out: list[Finding]) -> None:
             if from_parts and from_parts[0].startswith("--platform="):
                 from_parts = from_parts[1:]
             image = from_parts[0] if from_parts else ""
-            image_ref = image.split("@", 1)[0]
-            image_tag = image_ref.rsplit(":", 1)[-1] if ":" in image_ref.rsplit("/", 1)[-1] else ""
-            if image_tag.lower() == "latest":
-                _add(out, "SID-DKR-007", "Docker base image explicitly uses the latest tag", "medium",
-                     f"Base image {image} uses the mutable latest tag.",
-                     path.as_posix(), number,
-                     "Use an explicit version and pin the approved image by digest.", "supply-chain")
             if image.lower() != "scratch" and "@sha256:" not in image:
                 _add(out, "SID-DKR-001", "Base image is not immutably pinned", "medium",
                      f"Base image {image} has no immutable digest.", path.as_posix(), number,

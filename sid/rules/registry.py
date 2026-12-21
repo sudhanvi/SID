@@ -7,6 +7,7 @@ from typing import Callable, Iterable
 from .infrastructure import Finding, SEVERITY_ORDER, scan_infrastructure
 from .secret_hygiene import scan_secret_hygiene
 from .env_contracts import scan_env_contracts
+from .image_tags import scan_latest_tags
 
 RuleFunction = Callable[[Path], list[Finding]]
 
@@ -52,7 +53,7 @@ class RuleRegistry:
 
 
 REGISTRY = RuleRegistry()
-REGISTRY.register("core", scan_secret_hygiene, scan_env_contracts)
+REGISTRY.register("core", scan_secret_hygiene, scan_env_contracts, scan_latest_tags)
 REGISTRY.register("infrastructure", scan_infrastructure)
 
 

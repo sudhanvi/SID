@@ -21,8 +21,9 @@ SID's primary job is to catch credentials committed in application source, envir
 | Environment files | SID-SEC-003 | Medium | .gitignore does not protect both .env and .env.* patterns. |
 | Environment contract | SID-ENV-001 | Medium | A variable read by application code is absent from .env.example or another configured sanitized template. |
 | Environment contract | SID-ENV-002 | High | A variable read by application code is absent from supported deployment declarations such as Kubernetes/Compose YAML or Docker ENV. |
+| Container image | SID-CORE-001 | Medium | A Dockerfile base image explicitly uses the mutable `:latest` tag. Digest-pinned references are exempt. |
 
-Source secret checks currently cover Python, JavaScript, TypeScript, Go, Ruby and PHP source files. They ignore comments and common tests, fixtures, documentation and generated-code directories to reduce false positives. This is a heuristic scanner, not a replacement for a dedicated secret-history scanner. Rotate a credential if it was ever committed, even after deleting the file.
+Source secret checks currently cover Python, JavaScript, TypeScript, Go, Ruby and PHP source files. They ignore comments and common tests, fixtures, documentation and generated-code directories to reduce false positives. This is a heuristic scanner, not a replacement for a dedicated secret-history scanner. The committed `.env` check reads Git's index. It flags an `.env` or `.env.production` only when Git tracks it. A folder copied outside a Git repository does not provide enough information to establish whether a file was committed, and an ignored but untracked `.env` is not reported as committed. The unit and corpus tests cover committed, untracked and non-Git cases. Rotate a credential if it was ever committed, even after deleting the file.
 
 The environment contract checks recognise Python environment reads such as os.getenv and os.environ, Node and TypeScript process.env, Vite import.meta.env, and common getenv calls. The deployment cross-check recognises environment examples, Dockerfile ENV declarations, Kubernetes workload/ConfigMap YAML, Compose YAML and YAML under common deployment directories. It checks the example-template and deployment contracts separately, so a variable documented in one but missing from the other is still reported.
 
@@ -31,11 +32,11 @@ The environment contract checks recognise Python environment reads such as os.ge
 | Area | Rule family | What it checks |
 |---|---|---|
 | GitHub Actions | SID-CI-000 to SID-CI-009 | Invalid workflow YAML, unpinned actions, missing least-privilege permissions, write-all, checkout credentials, unsafe pull_request_target checkout, untrusted shell interpolation, inherited secrets, remote script execution and unpinned Docker actions. |
-| Dockerfile | SID-DKR-001 to SID-DKR-007 | Mutable base images, root runtime, remote ADD, downloaded scripts, hard-coded ARG/ENV secrets, missing USER and explicit latest tags. |
+| Dockerfile | SID-DKR-001 to SID-DKR-006 | Mutable base images, root runtime, remote ADD, downloaded scripts, hard-coded ARG/ENV secrets and missing USER. |
 | Kubernetes | SID-K8S-001 to SID-K8S-011 | Privileged containers, privilege escalation, host namespaces, root UID, hostPath, mutable images, writable root filesystem, service-account token automount, all capabilities, unconfined seccomp and host ports. |
 | Terraform | SID-TF-001 to SID-TF-004 | Public SSH/RDP ingress, broad S3 ACLs and publicly accessible databases. |
 
-The starter .sid.yml enables only core. Add infrastructure to rules.enabled_packs when you want the additional hardening checks.
+The starter .sid.yml enables only core. This includes the explicit `:latest` check, so `FROM node:latest` is visible on a first run. Add infrastructure to `rules.enabled_packs` when you want the additional GitHub Actions, Docker, Kubernetes and Terraform hardening checks.
 
 Severity is a prioritisation aid, not proof of exploitability. Review findings in the context of the application and deployment architecture.
 
@@ -72,7 +73,7 @@ jobs:
           fail-on-findings: "true"
 ~~~
 
-The action reads the repository's .sid.yml by default. It writes sid-report.json and sid-report.sarif, adds a Markdown step summary and emits GitHub annotations. PR comments are opt-in; the action creates or updates one comment identified by a hidden marker. The token needs pull-requests: write permission. A Yellow/Red status is informational unless the configured severity threshold and fail_on_findings policy make it blocking.
+The action reads the repository's .sid.yml by default. For the immediate PR experience, use `fail-on-findings: "true"` and `comment-on-pr: "true"` in the Action's `with` block, with `pull-requests: write` permission and the `github-token` input. The example above turns on both behaviours. It writes sid-report.json and sid-report.sarif, adds a Markdown step summary and emits GitHub annotations. PR comments are opt-in; the action creates or updates one comment identified by a hidden marker. The token needs pull-requests: write permission. A Yellow/Red status is informational unless the configured severity threshold and fail_on_findings policy make it blocking.
 
 ### Gate colours
 
@@ -130,7 +131,7 @@ The .gitignore should include:
 
 AI triage is disabled by default. When enabled, Claude receives deterministic finding metadata and up to five lines of surrounding source context. Secret-like assignments and known token formats are redacted before the request. Claude returns an advisory priority, confidence, possible-false-positive flag, explanation and next step. SID retains every deterministic finding and its pass/fail decision.
 
-The default provider is Anthropic Claude. The starter configuration selects Claude Sonnet 5.5. The action uses the Anthropic Messages API. The API key can be supplied through the ai-api-key input or the ANTHROPIC_API_KEY environment variable. A team can explicitly select provider openai-compatible and configure its base URL/model when needed.
+The default provider is Anthropic Claude. The starter configuration and Action's `ai-model` input both default to Claude Sonnet 5.5 (`claude-sonnet-5-5`). The direct Messages API request pins Anthropic API version `2026-10-21`. The API key can be supplied through the ai-api-key input or the ANTHROPIC_API_KEY environment variable. A team can explicitly select provider openai-compatible and configure its base URL/model when needed.
 
 ~~~yaml
       - name: Run SID with Claude review
@@ -175,7 +176,7 @@ The synthetic corpus contains paired vulnerable and secure cases for core secret
 
 ## Scope and roadmap
 
-SID is a static configuration and hygiene scanner. It is not a full SAST engine, runtime monitor, dependency vulnerability database, cloud posture manager or live cloud-drift detector. Stale-secret rotation and cloud-state drift are not implemented. Some rules are heuristic and can miss context or produce false positives. Add reviewed fixtures before moving rules into blocking policies.
+SID is a static configuration and hygiene scanner. It is not a full SAST engine, runtime monitor, dependency vulnerability database, cloud posture manager or live cloud-drift detector. Cloud-state drift, stale-secret discovery and secret-rotation checks are not implemented yet; these remain proposed Pro-tier roadmap capabilities, not current scanner guarantees. Some rules are heuristic and can miss context or produce false positives. Add reviewed fixtures before moving rules into blocking policies.
 
 The next product milestones are broader reviewed secret patterns, richer deployment framework coverage, rule suppression with reason/expiry, improved PR review UX, and real-world corpus measurement. Managed Pro/Team tiers and hosted services should follow a stable core and published release contract.
 
@@ -185,12 +186,14 @@ The next product milestones are broader reviewed secret patterns, richer deploym
 SID/
 ├── action.yml
 ├── .sid.yml
+├── .github/ISSUE_TEMPLATE/
 ├── sid/
 │   ├── scanner.py
 │   ├── rules/
 │   │   ├── registry.py
 │   │   ├── secret_hygiene.py
 │   │   ├── env_contracts.py
+│   │   ├── image_tags.py
 │   │   └── infrastructure.py
 │   ├── reporting.py
 │   ├── ai_triage.py

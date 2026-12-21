@@ -48,7 +48,7 @@ class SIDTests(unittest.TestCase):
 
     def test_dockerfile_detects_root_secret_and_latest(self):
         found = self.scan({"Dockerfile": "FROM python:latest\nENV API_TOKEN=literal-secret\nUSER root\n"})
-        self.assertTrue({"SID-DKR-001", "SID-DKR-002", "SID-DKR-005"}.issubset(self.ids(found)))
+        self.assertTrue({"SID-CORE-001", "SID-DKR-001", "SID-DKR-002", "SID-DKR-005"}.issubset(self.ids(found)))
 
     def test_dockerfile_detects_legacy_env_secret_syntax(self):
         found = self.scan({"Dockerfile": "FROM python:3.12\nENV API_TOKEN literal-secret\nUSER app\n"})

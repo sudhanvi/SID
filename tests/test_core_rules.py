@@ -113,9 +113,9 @@ class CoreSecurityRulesTests(unittest.TestCase):
         self.assertNotIn("SID-DKR-001", ids)
         self.assertNotIn("SID-DKR-007", ids)
 
-    def test_docker_latest_has_explicit_rule(self):
-        found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"}, packs=["infrastructure"])
-        self.assertIn("SID-DKR-007", self.ids(found))
+    def test_infrastructure_pack_retains_base_image_digest_check(self):
+        found = self.scan({"Dockerfile": "FROM node:22\nUSER app\n"}, packs=["infrastructure"])
+        self.assertIn("SID-DKR-001", self.ids(found))
 
     def test_core_pack_can_be_run_without_infrastructure_bonus_pack(self):
         found = self.scan({

@@ -36,6 +36,7 @@ inputs:
   ai-model:
     description: "Override the configured Claude model."
     required: false
+    default: "claude-sonnet-5-5"
   ai-max-findings:
     description: "Maximum findings sent for AI triage (1-50)."
     required: false

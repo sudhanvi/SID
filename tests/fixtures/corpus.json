@@ -43,8 +43,7 @@
         "SID-DKR-003",
         "SID-DKR-004",
         "SID-DKR-005",
-        "SID-DKR-006",
-        "SID-DKR-007"
+        "SID-DKR-006"
       ],
       "enabled_packs": [
         "infrastructure"
@@ -127,7 +126,8 @@
         "SID-SEC-002",
         "SID-SEC-003",
         "SID-ENV-001",
-        "SID-ENV-002"
+        "SID-ENV-002",
+        "SID-CORE-001"
       ],
       "enabled_packs": [
         "core"
