@@ -138,8 +138,6 @@ def main() -> int:
 
     if ai_enabled and findings:
         api_key = os.getenv("SID_AI_API_KEY", "").strip()
-        if not api_key and provider == "anthropic": api_key = os.getenv("ANTHROPIC_API_KEY", "")
-        if not api_key and provider == "openai-compatible": api_key = os.getenv("OPENAI_API_KEY", "")
         findings, warning = triage_findings(
             findings, api_key=api_key, model=ai_model, provider=provider,
             base_url=ai_base_url, root=root, max_findings=ai_max_findings,

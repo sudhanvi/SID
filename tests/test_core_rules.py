@@ -133,6 +133,21 @@ class CoreSecurityRulesTests(unittest.TestCase):
         self.assertEqual(_status([{"severity": "medium"}]), "YELLOW")
         self.assertEqual(_status([{"severity": "critical"}]), "RED")
 
+
+    def test_github_and_sid_runtime_variables_are_not_app_env_contracts(self):
+        source = (
+            "import os\n"
+            "output_path = os.getenv(\"GITHUB_OUTPUT\")\n"
+            "sid_path = os.getenv(\"SID_SCAN_PATH\")\n"
+        )
+        found = self.scan({
+            "app.py": source,
+            ".gitignore": ".env\n.env.*\n",
+        })
+        self.assertFalse(
+            {item.rule_id for item in found} & {"SID-ENV-001", "SID-ENV-002"}
+        )
+
     def test_claude_triage_receives_short_redacted_context_and_returns_advisory(self):
         class Response:
             def __enter__(self): return self

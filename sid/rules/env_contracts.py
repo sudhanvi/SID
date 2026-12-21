@@ -115,7 +115,7 @@ def scan_env_contracts(root: Path) -> list[Finding]:
         for pattern in READ_PATTERNS:
             for match in pattern.finditer(source):
                 variable = match.group(1)
-                if variable.upper() in BUILTIN_ENV:
+                if variable.upper() in BUILTIN_ENV or variable.upper().startswith(("GITHUB_", "SID_")):
                     continue
                 line = source.count("\n", 0, match.start()) + 1
                 references[(variable, relative.as_posix())] = min(

@@ -9,7 +9,7 @@ from typing import Any, Iterable
 import yaml
 
 SEVERITY_ORDER = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
-SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache"}
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", "tests", "test", "fixtures", "examples", "docs"}
 SHA_PIN = re.compile(r"^[0-9a-fA-F]{40}$")
 UNTRUSTED = re.compile(
     r"\$\{\{\s*(?:github\.(?:head_ref|ref_name)|github\.event\."
