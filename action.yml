@@ -1,6 +1,9 @@
-name: "SID · Systems Intelligence Daemon"
+name: "SID - Systems Intelligence Daemon"
 description: "Detects source secrets and environment configuration drift, with optional infrastructure checks."
 author: "SID Contributors"
+branding:
+  icon: "shield"
+  color: "blue"
 inputs:
   scan-path:
     description: "Repository directory to scan; defaults to scan.path in .sid.yml."
