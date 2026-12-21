@@ -50,7 +50,7 @@ class CoreSecurityRulesTests(unittest.TestCase):
         found = self.scan({
             "compose.yaml": (
                 "services:\\n"
-                "  cache:\\n    image: \${IMAGE:-redis:latest}\\n"
+                "  cache:\\n    image: ${IMAGE:-redis:latest}\\n"
                 "  api:\\n    image: redis:${TAG:-latest}\\n"
                 "  worker:\\n    image: nginx:${TAG}\\n"
                 "  db:\\n    image: postgres:16\\n"
