@@ -17,6 +17,9 @@
         "SID-CI-007",
         "SID-CI-008",
         "SID-CI-009"
+      ],
+      "enabled_packs": [
+        "infrastructure"
       ]
     },
     {
@@ -24,7 +27,10 @@
       "profile": "secure",
       "area": "github-actions",
       "root": "secure/github-actions",
-      "expected_findings": []
+      "expected_findings": [],
+      "enabled_packs": [
+        "infrastructure"
+      ]
     },
     {
       "id": "docker-vulnerable",
@@ -39,6 +45,9 @@
         "SID-DKR-005",
         "SID-DKR-006",
         "SID-DKR-007"
+      ],
+      "enabled_packs": [
+        "infrastructure"
       ]
     },
     {
@@ -46,7 +55,10 @@
       "profile": "secure",
       "area": "docker",
       "root": "secure/docker",
-      "expected_findings": []
+      "expected_findings": [],
+      "enabled_packs": [
+        "infrastructure"
+      ]
     },
     {
       "id": "kubernetes-vulnerable",
@@ -65,6 +77,9 @@
         "SID-K8S-009",
         "SID-K8S-010",
         "SID-K8S-011"
+      ],
+      "enabled_packs": [
+        "infrastructure"
       ]
     },
     {
@@ -72,7 +87,10 @@
       "profile": "secure",
       "area": "kubernetes",
       "root": "secure/kubernetes",
-      "expected_findings": []
+      "expected_findings": [],
+      "enabled_packs": [
+        "infrastructure"
+      ]
     },
     {
       "id": "terraform-vulnerable",
@@ -84,6 +102,9 @@
         "SID-TF-002",
         "SID-TF-003",
         "SID-TF-004"
+      ],
+      "enabled_packs": [
+        "infrastructure"
       ]
     },
     {
@@ -91,7 +112,10 @@
       "profile": "secure",
       "area": "terraform",
       "root": "secure/terraform",
-      "expected_findings": []
+      "expected_findings": [],
+      "enabled_packs": [
+        "infrastructure"
+      ]
     },
     {
       "id": "core-vulnerable",
@@ -104,6 +128,9 @@
         "SID-SEC-003",
         "SID-ENV-001",
         "SID-ENV-002"
+      ],
+      "enabled_packs": [
+        "core"
       ]
     },
     {
@@ -111,7 +138,10 @@
       "profile": "secure",
       "area": "core",
       "root": "secure/core",
-      "expected_findings": []
+      "expected_findings": [],
+      "enabled_packs": [
+        "core"
+      ]
     }
   ]
 }

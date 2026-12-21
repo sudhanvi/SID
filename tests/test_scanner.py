@@ -133,7 +133,7 @@ class SIDTests(unittest.TestCase):
             "    steps:\n      - uses: actions/checkout@" + pin + "\n        with:\n"
             "          persist-credentials: false\n"
         )
-        self.assertEqual(self.scan({".github/workflows/ci.yml": text}), [])
+        self.assertEqual(self.scan({".github/workflows/ci.yml": text, ".gitignore": ".env\\n.env.*\\n"}), [])
 
     def test_missing_path_raises(self):
         with self.assertRaises(FileNotFoundError):

@@ -29,7 +29,7 @@ class SecurityCorpusTests(unittest.TestCase):
                 self.assertTrue(case_root.is_dir(), f"Missing fixture directory: {case['root']}")
 
                 expected = set(case["expected_findings"])
-                actual_findings = scan_path(case_root)
+                actual_findings = scan_path(case_root, enabled_packs=case.get("enabled_packs"))
                 actual = {finding.rule_id for finding in actual_findings}
 
                 tp = expected & actual
