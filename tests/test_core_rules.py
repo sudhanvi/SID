@@ -28,6 +28,38 @@ class CoreSecurityRulesTests(unittest.TestCase):
         found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"})
         self.assertIn("SID-CORE-001", self.ids(found))
 
+    def test_core_latest_rule_covers_compose_files_and_override_variants(self):
+        found = self.scan({
+            "docker-compose.yml": (
+                "services:\n  cache:\n    image: redis:latest # mutable tag\n"
+            ),
+            "compose.override.yaml": (
+                "services:\n  web:\n    image: 'nginx:latest'\n"
+            ),
+            "compose.prod.yml": (
+                "services:\n  worker:\n    image: registry.example/app:latest\n"
+            ),
+            "docker-compose.override.yml": (
+                "services:\n  queue:\n    image: rabbitmq:latest\n"
+            ),
+        })
+        latest = [item for item in found if item.rule_id == "SID-CORE-001"]
+        self.assertEqual(len(latest), 4)
+
+    def test_compose_latest_rule_resolves_fallbacks_but_not_unknown_or_pinned_tags(self):
+        found = self.scan({
+            "compose.yaml": (
+                "services:\n"
+                "  cache:\n    image: ${IMAGE:-redis:latest}\n"
+                "  api:\n    image: redis:${TAG:-latest}\n"
+                "  worker:\n    image: nginx:${TAG}\n"
+                "  db:\n    image: postgres:16\n"
+                "  pinned:\n    image: redis:latest@sha256:" + "a" * 64 + "\n"
+            )
+        })
+        latest = [item for item in found if item.rule_id == "SID-CORE-001"]
+        self.assertEqual(len(latest), 2)
+
     def test_core_latest_rule_handles_platform_and_multistage_from(self):
         source = (
             "FROM --platform=linux/amd64 registry.example:5000/team/app:latest AS build\n"

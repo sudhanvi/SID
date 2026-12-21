@@ -21,7 +21,7 @@ SID's primary job is to catch credentials committed in application source, envir
 | Environment files | SID-SEC-003 | Medium | .gitignore does not protect both .env and .env.* patterns. |
 | Environment contract | SID-ENV-001 | Medium | A variable read by application code is absent from .env.example or another configured sanitized template. |
 | Environment contract | SID-ENV-002 | High | A variable read by application code is absent from supported deployment declarations such as Kubernetes/Compose YAML or Docker ENV. |
-| Container image | SID-CORE-001 | Medium | A Dockerfile base image explicitly uses the mutable `:latest` tag. Digest-pinned references are exempt. |
+| Container image | SID-CORE-001 | Medium | A Dockerfile `FROM` line or a Compose `image:` value explicitly uses the mutable `:latest` tag, including Compose variable fallbacks such as `${TAG:-latest}`. Digest-pinned references are exempt. |
 
 Source secret checks currently cover Python, JavaScript, TypeScript, Go, Ruby and PHP source files. They ignore comments and common tests, fixtures, documentation and generated-code directories to reduce false positives. This is a heuristic scanner, not a replacement for a dedicated secret-history scanner. The committed `.env` check reads Git's index. It flags an `.env` or `.env.production` only when Git tracks it. A folder copied outside a Git repository does not provide enough information to establish whether a file was committed, and an ignored but untracked `.env` is not reported as committed. The unit and corpus tests cover committed, untracked and non-Git cases. Rotate a credential if it was ever committed, even after deleting the file.
 
@@ -36,7 +36,7 @@ The environment contract checks recognise Python environment reads such as os.ge
 | Kubernetes | SID-K8S-001 to SID-K8S-011 | Privileged containers, privilege escalation, host namespaces, root UID, hostPath, mutable images, writable root filesystem, service-account token automount, all capabilities, unconfined seccomp and host ports. |
 | Terraform | SID-TF-001 to SID-TF-004 | Public SSH/RDP ingress, broad S3 ACLs and publicly accessible databases. |
 
-The starter .sid.yml enables only core. This includes the explicit `:latest` check, so `FROM node:latest` is visible on a first run. Add infrastructure to `rules.enabled_packs` when you want the additional GitHub Actions, Docker, Kubernetes and Terraform hardening checks.
+The starter .sid.yml enables only core. This includes the explicit `:latest` check for Dockerfile `FROM` lines and Compose `image:` values, so `FROM node:latest` and `image: redis:latest` are visible on a first run. Compose filenames include `compose.yml`, `compose.yaml`, their named variants such as `compose.override.yaml`, and `docker-compose.yml` with named variants such as `docker-compose.override.yml`. Compose fallback expressions such as `${TAG:-latest}` are checked; unresolved variables without a literal default are not guessed. Add infrastructure to `rules.enabled_packs` when you want the additional GitHub Actions, Docker, Kubernetes and Terraform hardening checks.
 
 Severity is a prioritisation aid, not proof of exploitability. Review findings in the context of the application and deployment architecture.
 
