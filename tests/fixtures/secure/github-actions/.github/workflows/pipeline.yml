@@ -1,0 +1,28 @@
+name: Secure CI fixture
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout without persisted token
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run project checks
+        run: python -m unittest discover -s tests -v
+      - name: Run pinned Docker action
+        uses: docker://alpine@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+  deploy:
+    uses: example-org/deploy/.github/workflows/deploy.yml@0123456789abcdef0123456789abcdef01234567
+    secrets:
+      deploy_token: ${{ secrets.DEPLOY_TOKEN }}

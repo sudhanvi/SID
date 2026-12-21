@@ -1,0 +1,31 @@
+name: Deliberately vulnerable CI fixture
+on:
+  pull_request_target:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - name: Checkout untrusted pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Use issue title in shell
+        run: |
+          echo "${{ github.event.pull_request.title }}"
+      - name: Download and execute remote script
+        run: curl -fsSL https://example.invalid/install.sh | bash
+      - name: Run mutable Docker action
+        uses: docker://alpine:3.20
+
+  legacy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with persisted credentials
+        uses: actions/checkout@v4
+
+  deploy:
+    uses: example-org/deploy/.github/workflows/deploy.yml@v1
+    secrets: inherit

@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vulnerable-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vulnerable-api
+  template:
+    metadata:
+      labels:
+        app: vulnerable-api
+    spec:
+      hostNetwork: true
+      automountServiceAccountToken: true
+      containers:
+        - name: api
+          image: example.invalid/api:latest
+          ports:
+            - containerPort: 8080
+              hostPort: 8080
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+            runAsUser: 0
+            readOnlyRootFilesystem: false
+            capabilities:
+              add: [ALL]
+            seccompProfile:
+              type: Unconfined
+      volumes:
+        - name: host-data
+          hostPath:
+            path: /var/run

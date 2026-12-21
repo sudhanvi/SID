@@ -142,6 +142,18 @@ python -m compileall -q sid tests
 
 Tests use temporary directories and synthetic fixtures; they do not require GitHub credentials or an AI API key.
 
+## Security test corpus
+
+SID includes paired, synthetic vulnerable and hardened repositories for GitHub Actions, Dockerfiles, Kubernetes and Terraform. The corpus manifest records the exact expected rule IDs for each case. Integration tests compare those expectations against actual results and fail on both missed findings (false negatives) and unexpected findings (false positives).
+
+See [the corpus guide](docs/SECURITY_TEST_CORPUS.md) for the layout, metrics and instructions for adding a reviewed fixture. Run the corpus with the same command as the unit suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The fixture results are a regression baseline for the patterns represented, not a claim of production-wide precision or recall.
+
 ## Reports
 
 - **JSON** is intended for downstream tools and custom dashboards.
@@ -162,7 +174,11 @@ SID/
 │   ├── reporting.py       # JSON, SARIF and Markdown reports
 │   ├── ai_triage.py       # Optional advisory layer
 │   └── cli.py             # CLI and GitHub Actions integration
-├── tests/                 # Regression tests
+├── tests/
+│   ├── fixtures/          # Paired vulnerable and secure configurations
+│   ├── test_scanner.py    # Rule-level tests
+│   └── test_corpus.py     # Corpus-level FP/FN checks
+├── docs/                  # Developer and test corpus documentation
 ├── requirements.txt
 └── pyproject.toml
 ```

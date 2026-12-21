@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic, non-production fixtures used to test SID detections and false-positive resistance.",
+  "cases": [
+    {
+      "id": "github-actions-vulnerable",
+      "profile": "vulnerable",
+      "area": "github-actions",
+      "root": "vulnerable/github-actions",
+      "expected_findings": [
+        "SID-CI-001",
+        "SID-CI-002",
+        "SID-CI-003",
+        "SID-CI-004",
+        "SID-CI-005",
+        "SID-CI-006",
+        "SID-CI-007",
+        "SID-CI-008",
+        "SID-CI-009"
+      ]
+    },
+    {
+      "id": "github-actions-secure",
+      "profile": "secure",
+      "area": "github-actions",
+      "root": "secure/github-actions",
+      "expected_findings": []
+    },
+    {
+      "id": "docker-vulnerable",
+      "profile": "vulnerable",
+      "area": "docker",
+      "root": "vulnerable/docker",
+      "expected_findings": [
+        "SID-DKR-001",
+        "SID-DKR-002",
+        "SID-DKR-003",
+        "SID-DKR-004",
+        "SID-DKR-005",
+        "SID-DKR-006"
+      ]
+    },
+    {
+      "id": "docker-secure",
+      "profile": "secure",
+      "area": "docker",
+      "root": "secure/docker",
+      "expected_findings": []
+    },
+    {
+      "id": "kubernetes-vulnerable",
+      "profile": "vulnerable",
+      "area": "kubernetes",
+      "root": "vulnerable/kubernetes",
+      "expected_findings": [
+        "SID-K8S-001",
+        "SID-K8S-002",
+        "SID-K8S-003",
+        "SID-K8S-004",
+        "SID-K8S-005",
+        "SID-K8S-006",
+        "SID-K8S-007",
+        "SID-K8S-008",
+        "SID-K8S-009",
+        "SID-K8S-010",
+        "SID-K8S-011"
+      ]
+    },
+    {
+      "id": "kubernetes-secure",
+      "profile": "secure",
+      "area": "kubernetes",
+      "root": "secure/kubernetes",
+      "expected_findings": []
+    },
+    {
+      "id": "terraform-vulnerable",
+      "profile": "vulnerable",
+      "area": "terraform",
+      "root": "vulnerable/terraform",
+      "expected_findings": [
+        "SID-TF-001",
+        "SID-TF-002",
+        "SID-TF-003",
+        "SID-TF-004"
+      ]
+    },
+    {
+      "id": "terraform-secure",
+      "profile": "secure",
+      "area": "terraform",
+      "root": "secure/terraform",
+      "expected_findings": []
+    }
+  ]
+}
