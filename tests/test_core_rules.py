@@ -31,16 +31,16 @@ class CoreSecurityRulesTests(unittest.TestCase):
     def test_core_latest_rule_covers_compose_files_and_override_variants(self):
         found = self.scan({
             "docker-compose.yml": (
-                "services:\\n  cache:\\n    image: redis:latest # mutable tag\\n"
+                "services:\n  cache:\n    image: redis:latest # mutable tag\n"
             ),
             "compose.override.yaml": (
-                "services:\\n  web:\\n    image: 'nginx:latest'\\n"
+                "services:\n  web:\n    image: 'nginx:latest'\n"
             ),
             "compose.prod.yml": (
-                "services:\\n  worker:\\n    image: registry.example/app:latest\\n"
+                "services:\n  worker:\n    image: registry.example/app:latest\n"
             ),
             "docker-compose.override.yml": (
-                "services:\\n  queue:\\n    image: rabbitmq:latest\\n"
+                "services:\n  queue:\n    image: rabbitmq:latest\n"
             ),
         })
         latest = [item for item in found if item.rule_id == "SID-CORE-001"]
@@ -49,12 +49,12 @@ class CoreSecurityRulesTests(unittest.TestCase):
     def test_compose_latest_rule_resolves_fallbacks_but_not_unknown_or_pinned_tags(self):
         found = self.scan({
             "compose.yaml": (
-                "services:\\n"
-                "  cache:\\n    image: ${IMAGE:-redis:latest}\\n"
-                "  api:\\n    image: redis:${TAG:-latest}\\n"
-                "  worker:\\n    image: nginx:${TAG}\\n"
-                "  db:\\n    image: postgres:16\\n"
-                "  pinned:\\n    image: redis:latest@sha256:" + "a" * 64 + "\\n"
+                "services:\n"
+                "  cache:\n    image: ${IMAGE:-redis:latest}\n"
+                "  api:\n    image: redis:${TAG:-latest}\n"
+                "  worker:\n    image: nginx:${TAG}\n"
+                "  db:\n    image: postgres:16\n"
+                "  pinned:\n    image: redis:latest@sha256:" + "a" * 64 + "\n"
             )
         })
         latest = [item for item in found if item.rule_id == "SID-CORE-001"]
