@@ -151,8 +151,11 @@ def _scan_docker(path: Path, text: str, out: list[Finding]) -> None:
     for number, raw in enumerate(lines, 1):
         line = raw.strip()
         if re.match(r"FROM\s+", line, re.I):
-            image = line.split()[-1]
-            if "@sha256:" not in image and (":" not in image.rsplit("/", 1)[-1] or image.endswith(":latest")):
+            from_parts = line.split()[1:]
+            if from_parts and from_parts[0].startswith("--platform="):
+                from_parts = from_parts[1:]
+            image = from_parts[0] if from_parts else ""
+            if image.lower() != "scratch" and "@sha256:" not in image:
                 _add(out, "SID-DKR-001", "Base image is not immutably pinned", "medium",
                      f"Base image {image} has no immutable digest.", path.as_posix(), number,
                      "Pin production images by digest and update them through a controlled process.", "supply-chain")
@@ -195,7 +198,7 @@ def _scan_kubernetes(path: Path, text: str, out: list[Finding]) -> None:
                     rule, title, message, rec = "SID-K8S-004", "Container runs as UID 0", "The workload configures its runtime user as root.", "Use a non-zero runAsUser and enforce runAsNonRoot."
                 elif key == "hostPath":
                     rule, title, message, rec = "SID-K8S-005", "Pod mounts a hostPath volume", "A volume exposes a node filesystem path to the container.", "Prefer managed volumes; restrict unavoidable hostPath mounts."
-                elif key == "image" and isinstance(value, str) and value.endswith(":latest"):
+                elif key == "image" and isinstance(value, str) and "@sha256:" not in value:
                     rule, title, message, rec = "SID-K8S-006", "Container image uses latest tag", f"Image {value} uses a mutable tag.", "Use an explicit version and pin the image digest."
                 else:
                     continue

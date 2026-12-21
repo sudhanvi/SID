@@ -22,9 +22,12 @@ SID scans repository configuration before it becomes a production problem. Its c
 | GitHub Actions | `SID-CI-004` | Medium | Checkout persists its authentication token in local Git configuration. |
 | GitHub Actions | `SID-CI-005` | Critical | A `pull_request_target` job checks out the pull-request head. |
 | GitHub Actions | `SID-CI-006` | High | Untrusted issue or pull-request text is interpolated directly into a shell `run` script. |
+| GitHub Actions | `SID-CI-007` | Medium | A reusable workflow inherits all caller secrets. |
 | GitHub Actions | `SID-CI-008` | High | A workflow pipes a remote download directly into a shell. |
-| Dockerfile | `SID-DKR-001` | Medium | A base image is untagged or uses a mutable `latest` tag instead of an immutable digest. |
-| Dockerfile | `SID-DKR-002` | High | The runtime user is explicitly root. |
+| GitHub Actions | `SID-CI-009` | Medium | A Docker action image is not pinned by an immutable digest. |
+| Dockerfile | `SID-DKR-001` | Medium | A base image is not pinned to an immutable SHA-256 digest. |
+| Dockerfile | `SID-DKR-002` | High | The final image stage explicitly runs as root. |
+| Dockerfile | `SID-DKR-003` | Medium | `ADD` downloads remote content. |
 | Dockerfile | `SID-DKR-004` | High | A build step pipes a remote script into a shell. |
 | Dockerfile | `SID-DKR-005` | Critical | A likely credential is hard-coded in an `ARG` or `ENV` value. |
 | Dockerfile | `SID-DKR-006` | Medium | No `USER` instruction is declared. |
@@ -33,7 +36,12 @@ SID scans repository configuration before it becomes a production problem. Its c
 | Kubernetes | `SID-K8S-003` | High | A Pod shares a host network, PID, or IPC namespace. |
 | Kubernetes | `SID-K8S-004` | High | A container is configured to run as UID 0. |
 | Kubernetes | `SID-K8S-005` | High | A Pod mounts a `hostPath` volume. |
-| Kubernetes | `SID-K8S-006` | Medium | A container image uses the mutable `latest` tag. |
+| Kubernetes | `SID-K8S-006` | Medium | A container image is not pinned by an immutable digest. |
+| Kubernetes | `SID-K8S-007` | Medium | A container root filesystem is explicitly writable. |
+| Kubernetes | `SID-K8S-008` | Medium | A Pod explicitly enables automatic service-account token mounting. |
+| Kubernetes | `SID-K8S-009` | High | A container adds all Linux capabilities. |
+| Kubernetes | `SID-K8S-010` | High | A seccomp profile is set to `Unconfined`. |
+| Kubernetes | `SID-K8S-011` | Medium | A container binds a host port. |
 | Terraform | `SID-TF-001` | High | SSH ingress is open to `0.0.0.0/0`. |
 | Terraform | `SID-TF-002` | High | RDP ingress is open to `0.0.0.0/0`. |
 | Terraform | `SID-TF-003` | High | An S3 bucket ACL is `public-read`. |
