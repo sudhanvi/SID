@@ -208,6 +208,7 @@ class CoreSecurityRulesTests(unittest.TestCase):
                 results, warning = triage_findings([finding], api_key="test-key", root=root)
             sent = json.loads(mocked.call_args.args[0].data.decode("utf-8"))
             sent_text = json.dumps(sent)
+            self.assertNotIn("temperature", sent)
             self.assertIn("[REDACTED]", sent_text)
             self.assertNotIn(secret, sent_text)
             self.assertEqual(mocked.call_args.args[0].full_url, "https://api.anthropic.com/v1/messages")

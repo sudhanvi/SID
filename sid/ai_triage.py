@@ -64,7 +64,6 @@ def _call_claude(api_key, model, base_url, system, user_data, timeout):
     body = {
         "model": model or DEFAULT_MODEL,
         "max_tokens": 4096,
-        "temperature": 0,
         "system": system,
         "messages": [{"role": "user", "content": json.dumps(user_data)}],
     }
