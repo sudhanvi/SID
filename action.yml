@@ -1,0 +1,81 @@
+name: "SID · Systems Intelligence Daemon"
+description: "Deterministic CI/CD and configuration security checks with optional AI triage."
+author: "SID Contributors"
+inputs:
+  scan-path:
+    description: "Repository directory to scan."
+    required: false
+    default: "."
+  fail-on-findings:
+    description: "Fail the step when findings meet the severity threshold."
+    required: false
+    default: "false"
+  severity-threshold:
+    description: "Minimum severity that fails the step: info, low, medium, high, critical."
+    required: false
+    default: "high"
+  ai-triage:
+    description: "Enable optional AI prioritisation of deterministic findings."
+    required: false
+    default: "false"
+  ai-api-key:
+    description: "API key for an OpenAI-compatible chat completions endpoint."
+    required: false
+  ai-base-url:
+    description: "OpenAI-compatible API base URL."
+    required: false
+    default: "https://api.openai.com/v1"
+  ai-model:
+    description: "Model name required when AI triage is enabled."
+    required: false
+  ai-max-findings:
+    description: "Maximum findings sent for AI triage (1-50)."
+    required: false
+    default: "20"
+  json-report:
+    description: "Path for the JSON report."
+    required: false
+    default: "sid-report.json"
+  sarif-report:
+    description: "Path for the SARIF 2.1.0 report."
+    required: false
+    default: "sid-report.sarif"
+outputs:
+  findings-count:
+    description: "Total deterministic findings."
+    value: ${{ steps.scan.outputs.findings-count }}
+  blocking-findings-count:
+    description: "Findings at or above the configured severity threshold."
+    value: ${{ steps.scan.outputs.blocking-findings-count }}
+  json-report:
+    description: "Path to the JSON report."
+    value: ${{ steps.scan.outputs.json-report }}
+  sarif-report:
+    description: "Path to the SARIF report."
+    value: ${{ steps.scan.outputs.sarif-report }}
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Install SID runtime dependencies
+      shell: bash
+      run: python -m pip install --disable-pip-version-check -r "${{ github.action_path }}/requirements.txt"
+    - name: Run SID
+      id: scan
+      shell: bash
+      env:
+        SID_SCAN_PATH: ${{ inputs.scan-path }}
+        SID_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
+        SID_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
+        SID_AI_TRIAGE: ${{ inputs.ai-triage }}
+        SID_AI_API_KEY: ${{ inputs.ai-api-key }}
+        SID_AI_BASE_URL: ${{ inputs.ai-base-url }}
+        SID_AI_MODEL: ${{ inputs.ai-model }}
+        SID_AI_MAX_FINDINGS: ${{ inputs.ai-max-findings }}
+        SID_JSON_REPORT: ${{ inputs.json-report }}
+        SID_SARIF_REPORT: ${{ inputs.sarif-report }}
+        PYTHONPATH: ${{ github.action_path }}
+      run: python -m sid.cli
