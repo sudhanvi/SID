@@ -304,7 +304,7 @@ def _scan_kubernetes(path: Path, text: str, out: list[Finding]) -> None:
                     finding = ("SID-K8S-004", "Container runs as UID 0", "high", "The workload configures its runtime user as root.", "Use a non-zero runAsUser and enforce runAsNonRoot.", "kubernetes-hardening")
                 elif key == "hostPath":
                     finding = ("SID-K8S-005", "Pod mounts a hostPath volume", "high", "A volume exposes a node filesystem path to the container.", "Prefer managed volumes; restrict unavoidable hostPath mounts.", "kubernetes-hardening")
-                elif key == "image" and isinstance(value, str) and (value.endswith(":latest") or (":" not in value.rsplit("/", 1)[-1] and "@sha256:" not in value)):
+                elif key == "image" and isinstance(value, str) and "@sha256:" not in value:
                     finding = ("SID-K8S-006", "Container image tag is mutable or missing", "medium", f"Image {value} is not pinned to an explicit immutable digest.", "Use an explicit version and pin the image digest.", "supply-chain")
                 elif key == "readOnlyRootFilesystem" and value is False:
                     finding = ("SID-K8S-007", "Container root filesystem is writable", "medium", "The container explicitly allows writes to its root filesystem.", "Set readOnlyRootFilesystem: true and mount writable paths explicitly.", "kubernetes-hardening")
