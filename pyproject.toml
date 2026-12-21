@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sid-security-daemon"
 version = "0.1.0"
-description = "Deterministic CI/CD and configuration security checks with optional AI triage."
+description = "Secret and environment configuration hygiene scanning with optional infrastructure checks and advisory AI review."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyYAML==6.0.2"]

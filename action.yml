@@ -1,45 +1,50 @@
 name: "SID · Systems Intelligence Daemon"
-description: "Deterministic CI/CD and configuration security checks with optional AI triage."
+description: "Detects source secrets and environment configuration drift, with optional infrastructure checks."
 author: "SID Contributors"
 inputs:
   scan-path:
-    description: "Repository directory to scan."
+    description: "Repository directory to scan; defaults to scan.path in .sid.yml."
     required: false
-    default: "."
+  config-file:
+    description: "SID YAML configuration file."
+    required: false
+    default: ".sid.yml"
   fail-on-findings:
-    description: "Fail the step when findings meet the severity threshold."
+    description: "Override the config policy and fail when findings meet the severity threshold."
     required: false
-    default: "false"
   severity-threshold:
-    description: "Minimum severity that fails the step: info, low, medium, high, critical."
+    description: "Override the config threshold: info, low, medium, high, critical."
     required: false
-    default: "high"
+  comment-on-pr:
+    description: "Create or update one SID summary comment on pull requests."
+    required: false
+  github-token:
+    description: "Token used for the pull-request comment. Grant pull-requests: write."
+    required: false
   ai-triage:
-    description: "Enable optional AI prioritisation of deterministic findings."
+    description: "Enable optional Claude-first false-positive analysis of deterministic findings."
     required: false
-    default: "false"
+  ai-provider:
+    description: "Override AI provider; defaults to provider in .sid.yml (anthropic)."
+    required: false
   ai-api-key:
-    description: "API key for an OpenAI-compatible chat completions endpoint."
+    description: "Anthropic API key by default; use the provider's key when overriding ai-provider."
     required: false
   ai-base-url:
-    description: "OpenAI-compatible API base URL."
+    description: "Override the provider API base URL."
     required: false
-    default: "https://api.openai.com/v1"
   ai-model:
-    description: "Model name required when AI triage is enabled."
+    description: "Override the configured Claude model."
     required: false
   ai-max-findings:
     description: "Maximum findings sent for AI triage (1-50)."
     required: false
-    default: "20"
   json-report:
-    description: "Path for the JSON report."
+    description: "Override the JSON report path."
     required: false
-    default: "sid-report.json"
   sarif-report:
-    description: "Path for the SARIF 2.1.0 report."
+    description: "Override the SARIF report path."
     required: false
-    default: "sid-report.sarif"
 outputs:
   findings-count:
     description: "Total deterministic findings."
@@ -47,6 +52,9 @@ outputs:
   blocking-findings-count:
     description: "Findings at or above the configured severity threshold."
     value: ${{ steps.scan.outputs.blocking-findings-count }}
+  gate-status:
+    description: "Overall status: green, yellow or red."
+    value: ${{ steps.scan.outputs.gate-status }}
   json-report:
     description: "Path to the JSON report."
     value: ${{ steps.scan.outputs.json-report }}
@@ -67,10 +75,14 @@ runs:
       id: scan
       shell: bash
       env:
+        SID_CONFIG_FILE: ${{ inputs.config-file }}
         SID_SCAN_PATH: ${{ inputs.scan-path }}
         SID_FAIL_ON_FINDINGS: ${{ inputs.fail-on-findings }}
         SID_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
+        SID_COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
+        SID_GITHUB_TOKEN: ${{ inputs.github-token }}
         SID_AI_TRIAGE: ${{ inputs.ai-triage }}
+        SID_AI_PROVIDER: ${{ inputs.ai-provider }}
         SID_AI_API_KEY: ${{ inputs.ai-api-key }}
         SID_AI_BASE_URL: ${{ inputs.ai-base-url }}
         SID_AI_MODEL: ${{ inputs.ai-model }}

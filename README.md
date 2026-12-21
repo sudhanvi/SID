@@ -1,60 +1,49 @@
 # SID — Systems Intelligence Daemon
 
-**A deterministic security gate for CI/CD and infrastructure configuration, with optional AI-assisted triage.**
+**A security hygiene scanner for secrets and configuration drift that ordinary CI often misses.**
 
-SID scans repository configuration before it becomes a production problem. Its core engine is rule-based: the same files and rule version produce the same findings, with no model call and no AI API cost. An optional AI layer can prioritise and explain findings, but it cannot create, remove, or change deterministic detections.
+SID's primary job is to catch credentials committed in application source, environment files accidentally added to Git, and application environment variables that are missing from the example template or deployment configuration. Deterministic rules establish every finding. GitHub Actions, Docker, Kubernetes and Terraform hardening checks remain available as a bonus pack.
 
-## Design principles
+## Product focus
 
-1. **Deterministic detection first.** Security rules are explicit, versioned, testable, and repeatable.
-2. **AI has one bounded job.** It adds advisory prioritisation to findings already produced by the rule engine. It is not a scanner and does not decide whether a build is safe.
-3. **Cost is opt-in.** AI triage is disabled by default. The deterministic tier requires no AI credentials.
-4. **Trust is a product feature.** When AI triage is enabled, SID sends finding metadata only: rule ID, severity, title, summary, file path, line, and remediation. It does not send source-code snippets or environment values.
-5. **Fail behaviour is explicit.** Teams choose whether findings fail the workflow and set the severity threshold.
+1. Secrets and config consistency first. Find hard-coded credentials, committed .env files, missing ignore rules and environment-variable contract drift.
+2. Deterministic by default. Findings are rule-based, reproducible, testable and available without an AI key.
+3. Infrastructure is a bonus pack. Enable or disable the GitHub Actions, Docker, Kubernetes and Terraform checks independently of the core pack.
+4. Claude reviews, not decides. Optional AI triage reviews findings and short redacted code context for likely false positives. It cannot create, remove or change deterministic findings.
+5. Clear CI feedback. SID reports Green, Yellow or Red status, emits annotations, writes a step summary and can maintain one updatable PR comment.
 
-## What SID checks
+## Core checks
 
 | Area | Rule | Severity | Check |
 |---|---|---:|---|
-| GitHub Actions | `SID-CI-000` | High | A workflow YAML file cannot be parsed. |
-| GitHub Actions | `SID-CI-001` | High | External actions and reusable workflows are not pinned to a full commit SHA. |
-| GitHub Actions | `SID-CI-002` | Medium | A job has no explicit token permission policy and the workflow has no top-level policy. |
-| GitHub Actions | `SID-CI-003` | High | Workflow or job grants `write-all` token permissions. |
-| GitHub Actions | `SID-CI-004` | Medium | Checkout persists its authentication token in local Git configuration. |
-| GitHub Actions | `SID-CI-005` | Critical | A `pull_request_target` job checks out the pull-request head. |
-| GitHub Actions | `SID-CI-006` | High | Untrusted issue or pull-request text is interpolated directly into a shell `run` script. |
-| GitHub Actions | `SID-CI-007` | Medium | A reusable workflow inherits all caller secrets. |
-| GitHub Actions | `SID-CI-008` | High | A workflow pipes a remote download directly into a shell. |
-| GitHub Actions | `SID-CI-009` | Medium | A Docker action image is not pinned by an immutable digest. |
-| Dockerfile | `SID-DKR-001` | Medium | A base image is not pinned to an immutable SHA-256 digest. |
-| Dockerfile | `SID-DKR-002` | High | The final image stage explicitly runs as root. |
-| Dockerfile | `SID-DKR-003` | Medium | `ADD` downloads remote content. |
-| Dockerfile | `SID-DKR-004` | High | A build step pipes a remote script into a shell. |
-| Dockerfile | `SID-DKR-005` | Critical | A likely credential is hard-coded in an `ARG` or `ENV` value. |
-| Dockerfile | `SID-DKR-006` | Medium | No `USER` instruction is declared. |
-| Kubernetes | `SID-K8S-001` | High | A container is privileged. |
-| Kubernetes | `SID-K8S-002` | High | Privilege escalation is allowed. |
-| Kubernetes | `SID-K8S-003` | High | A Pod shares a host network, PID, or IPC namespace. |
-| Kubernetes | `SID-K8S-004` | High | A container is configured to run as UID 0. |
-| Kubernetes | `SID-K8S-005` | High | A Pod mounts a `hostPath` volume. |
-| Kubernetes | `SID-K8S-006` | Medium | A container image is not pinned by an immutable digest. |
-| Kubernetes | `SID-K8S-007` | Medium | A container root filesystem is explicitly writable. |
-| Kubernetes | `SID-K8S-008` | Medium | A Pod explicitly enables automatic service-account token mounting. |
-| Kubernetes | `SID-K8S-009` | High | A container adds all Linux capabilities. |
-| Kubernetes | `SID-K8S-010` | High | A seccomp profile is set to `Unconfined`. |
-| Kubernetes | `SID-K8S-011` | Medium | A container binds a host port. |
-| Terraform | `SID-TF-001` | High | SSH is reachable through a public CIDR or wide port range. |
-| Terraform | `SID-TF-002` | High | RDP is reachable through a public CIDR or wide port range. |
-| Terraform | `SID-TF-003` | High | An S3 bucket ACL grants public or broad authenticated access. |
-| Terraform | `SID-TF-004` | Medium | A database is configured as publicly accessible. |
+| Source code | SID-SEC-001 | Critical | Secret-like literal assignments and known credential-shaped tokens in application source. Secret values are never included in finding messages. |
+| Environment files | SID-SEC-002 | Critical | An actual .env or environment-specific file is present in Git's index. Sanitized templates are excluded. |
+| Environment files | SID-SEC-003 | Medium | .gitignore does not protect both .env and .env.* patterns. |
+| Environment contract | SID-ENV-001 | Medium | A variable read by application code is absent from .env.example or another configured sanitized template. |
+| Environment contract | SID-ENV-002 | High | A variable read by application code is absent from supported deployment declarations such as Kubernetes/Compose YAML or Docker ENV. |
 
-Severity is a prioritisation aid, not proof of exploitability. Review every finding in the context of the application and deployment architecture.
+Source secret checks currently cover Python, JavaScript, TypeScript, Go, Ruby and PHP source files. They ignore comments and common tests, fixtures, documentation and generated-code directories to reduce false positives. This is a heuristic scanner, not a replacement for a dedicated secret-history scanner. Rotate a credential if it was ever committed, even after deleting the file.
+
+The environment contract checks recognise Python environment reads such as os.getenv and os.environ, Node and TypeScript process.env, Vite import.meta.env, and common getenv calls. The deployment cross-check recognises environment examples, Dockerfile ENV declarations, Kubernetes workload/ConfigMap YAML, Compose YAML and YAML under common deployment directories. It checks the example-template and deployment contracts separately, so a variable documented in one but missing from the other is still reported.
+
+## Infrastructure bonus pack
+
+| Area | Rule family | What it checks |
+|---|---|---|
+| GitHub Actions | SID-CI-000 to SID-CI-009 | Invalid workflow YAML, unpinned actions, missing least-privilege permissions, write-all, checkout credentials, unsafe pull_request_target checkout, untrusted shell interpolation, inherited secrets, remote script execution and unpinned Docker actions. |
+| Dockerfile | SID-DKR-001 to SID-DKR-007 | Mutable base images, root runtime, remote ADD, downloaded scripts, hard-coded ARG/ENV secrets, missing USER and explicit latest tags. |
+| Kubernetes | SID-K8S-001 to SID-K8S-011 | Privileged containers, privilege escalation, host namespaces, root UID, hostPath, mutable images, writable root filesystem, service-account token automount, all capabilities, unconfined seccomp and host ports. |
+| Terraform | SID-TF-001 to SID-TF-004 | Public SSH/RDP ingress, broad S3 ACLs and publicly accessible databases. |
+
+Infrastructure checks are enabled by default in the starter .sid.yml. To run only the original product focus, set rules.enabled_packs to [core].
+
+Severity is a prioritisation aid, not proof of exploitability. Review findings in the context of the application and deployment architecture.
 
 ## Use SID in a repository
 
 Reference the published action by a reviewed full commit SHA:
 
-```yaml
+~~~yaml
 name: Security checks
 
 on:
@@ -64,6 +53,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   sid:
@@ -77,116 +67,147 @@ jobs:
       - name: Run SID
         uses: sudhanvi/SID@YOUR-REVIEWED-COMMIT-SHA
         with:
+          comment-on-pr: "true"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           fail-on-findings: "true"
-          severity-threshold: high
-          ai-triage: "false"
-```
+~~~
 
-The example intentionally keeps AI triage off. The action produces `sid-report.json` and `sid-report.sarif` in the workspace and writes a Markdown report to the GitHub Actions step summary. High and critical findings are also emitted as workflow annotations.
+The action reads the repository's .sid.yml by default. It writes sid-report.json and sid-report.sarif, adds a Markdown step summary and emits GitHub annotations. PR comments are opt-in; the action creates or updates one comment identified by a hidden marker. The token needs pull-requests: write permission. A Yellow/Red status is informational unless the configured severity threshold and fail_on_findings policy make it blocking.
 
-### Optional AI triage
+### Gate colours
 
-Enable this only when the team wants the additional prioritisation and accepts the external API cost and data-processing boundary:
+- GREEN: no medium, high or critical findings.
+- YELLOW: one or more medium findings and no high/critical findings.
+- RED: one or more high or critical findings.
 
-```yaml
-      - name: Run SID with AI triage
+The severity threshold in .sid.yml controls whether the action exits with status 1. It is independent from the colour label.
+
+## Configuration
+
+SID reads .sid.yml from the repository root. Environment variables and explicit action inputs override values from the config file.
+
+~~~yaml
+version: 1
+
+scan:
+  path: .
+
+rules:
+  enabled_packs:
+    - core
+    - infrastructure
+
+policy:
+  fail_on_findings: false
+  severity_threshold: medium
+
+reports:
+  json: sid-report.json
+  sarif: sid-report.sarif
+
+github:
+  comment_on_pr: false
+
+ai:
+  enabled: false
+  provider: anthropic
+  model: claude-sonnet-5-5
+  base_url: https://api.anthropic.com/v1
+  max_findings: 20
+~~~
+
+Set enabled_packs to [core] to use only secrets and environment consistency checks. Supported packs are core and infrastructure. Invalid pack names or config versions fail with a configuration error.
+
+The .gitignore should include:
+
+~~~gitignore
+.env
+.env.*
+!.env.example
+!.env.sample
+~~~
+
+## Optional Claude triage
+
+AI triage is disabled by default. When enabled, Claude receives deterministic finding metadata and up to five lines of surrounding source context. Secret-like assignments and known token formats are redacted before the request. Claude returns an advisory priority, confidence, possible-false-positive flag, explanation and next step. SID retains every deterministic finding and its pass/fail decision.
+
+The default provider is Anthropic Claude. The starter configuration selects Claude Sonnet 5.5. The action uses the Anthropic Messages API. The API key can be supplied through the ai-api-key input or the ANTHROPIC_API_KEY environment variable. A team can explicitly select provider openai-compatible and configure its base URL/model when needed.
+
+~~~yaml
+      - name: Run SID with Claude review
         uses: sudhanvi/SID@YOUR-REVIEWED-COMMIT-SHA
         with:
-          fail-on-findings: "true"
-          severity-threshold: high
           ai-triage: "true"
-          ai-api-key: ${{ secrets.SID_AI_API_KEY }}
-          ai-model: YOUR_APPROVED_MODEL
-```
+          ai-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+~~~
 
-`ai-base-url` defaults to the OpenAI API base URL. Set it to another OpenAI-compatible endpoint when required. `ai-model` must be selected by the team and is deliberately not hard-coded. AI triage is advisory and never changes the scanner's pass/fail result.
+AI triage sends code context outside the repository, even though secret-like values are redacted. Enable it only when your team approves that data-processing boundary and accepts the provider's API costs. It is not a substitute for human review.
 
-**Cost and tiering note:** this starter implements an opt-in, bring-your-own-provider-key boundary. The API provider bills the owner of the supplied key. A commercial SID subscription, licence validation, or central usage-metering service is not implemented in this codebase yet; those should be added separately if the product needs a managed paid tier.
+Commercial status: Pro/Team subscriptions, licence validation, central usage metering, hosted dashboard and audit log are not implemented. The current AI boundary is bring-your-own-provider-key.
+
+## Language and runtime choice
+
+Python is the deliberate implementation choice for this version. It keeps the scanner and rule tests in one runtime and uses PyYAML for configuration parsing. The composite GitHub Action sets up Python and installs the pinned runtime dependency. A TypeScript rewrite is not part of this milestone.
 
 ## Run locally
 
 Requirements: Python 3.10+.
 
-```bash
+~~~bash
 python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\\Scripts\\activate
+source .venv/bin/activate
 python -m pip install -r requirements.txt
+python -m sid.cli
+~~~
 
-SID_SCAN_PATH=. python -m sid.cli
-```
+Useful environment overrides include SID_CONFIG_FILE, SID_SCAN_PATH, SID_FAIL_ON_FINDINGS, SID_SEVERITY_THRESHOLD, SID_AI_TRIAGE, SID_AI_PROVIDER, SID_AI_API_KEY, SID_AI_MODEL, SID_AI_BASE_URL, SID_COMMENT_ON_PR and SID_GITHUB_TOKEN.
 
-Configuration is provided through environment variables:
+The CLI exits with status 2 for invalid paths or configuration, status 1 when configured to fail and blocking findings exist, and status 0 otherwise.
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `SID_SCAN_PATH` | `.` | Directory to scan. |
-| `SID_FAIL_ON_FINDINGS` | `false` | Exit with status 1 when findings meet the threshold. |
-| `SID_SEVERITY_THRESHOLD` | `medium` locally; `high` in the Action | Minimum severity that counts as blocking. |
-| `SID_JSON_REPORT` | `sid-report.json` | JSON report path. |
-| `SID_SARIF_REPORT` | `sid-report.sarif` | SARIF 2.1.0 report path. |
-| `SID_AI_TRIAGE` | `false` | Enable the optional AI layer. |
-| `SID_AI_API_KEY` | empty | Provider API key. |
-| `SID_AI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
-| `SID_AI_MODEL` | empty | Provider model identifier. Required for AI triage. |
-| `SID_AI_MAX_FINDINGS` | `20` | Maximum findings sent for triage, capped at 50. |
+## Development and corpus
 
-The CLI exits with status 2 for invalid scan paths or configuration, status 1 when configured to fail and blocking findings exist, and status 0 otherwise.
-
-## Development
-
-```bash
+~~~bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 python -m compileall -q sid tests
-```
+~~~
 
-Tests use temporary directories and synthetic fixtures; they do not require GitHub credentials or an AI API key.
+The synthetic corpus contains paired vulnerable and secure cases for core secrets/configuration, GitHub Actions, Docker, Kubernetes and Terraform. It reports true positives, false positives, false negatives, precision and recall. This is a regression baseline, not a representative estimate of production-wide accuracy. See docs/SECURITY_TEST_CORPUS.md for the process to add reviewed fixtures.
 
-## Security test corpus
+## Scope and roadmap
 
-SID includes paired, synthetic vulnerable and hardened repositories for GitHub Actions, Dockerfiles, Kubernetes and Terraform. The corpus manifest records the exact expected rule IDs for each case. Integration tests compare those expectations against actual results and fail on both missed findings (false negatives) and unexpected findings (false positives).
+SID is a static configuration and hygiene scanner. It is not a full SAST engine, runtime monitor, dependency vulnerability database, cloud posture manager or live cloud-drift detector. Stale-secret rotation and cloud-state drift are not implemented. Some rules are heuristic and can miss context or produce false positives. Add reviewed fixtures before moving rules into blocking policies.
 
-See [the corpus guide](docs/SECURITY_TEST_CORPUS.md) for the layout, metrics and instructions for adding a reviewed fixture. Run the corpus with the same command as the unit suite:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-The fixture results are a regression baseline for the patterns represented, not a claim of production-wide precision or recall.
-
-## Reports
-
-- **JSON** is intended for downstream tools and custom dashboards.
-- **SARIF 2.1.0** can be uploaded to GitHub code scanning using the GitHub SARIF upload action in a separate step. That upload requires the workflow's `security-events: write` permission. SID itself does not request that permission.
-- **GitHub annotations and step summary** provide immediate feedback in the Actions UI.
-
-## Scope and limitations
-
-SID is a static configuration scanner, not a full SAST engine, runtime monitor, dependency vulnerability database, or cloud posture management platform. The current rules focus on GitHub Actions, Dockerfiles, Kubernetes YAML, and selected Terraform patterns. Several checks are heuristic and can produce false positives or miss context-dependent issues. Review findings before using them as a production release gate. Add new rules with fixtures and regression tests before enabling them in blocking mode.
+The next product milestones are broader reviewed secret patterns, richer deployment framework coverage, rule suppression with reason/expiry, improved PR review UX, and real-world corpus measurement. Managed Pro/Team tiers and hosted services should follow a stable core and published release contract.
 
 ## Repository layout
 
-```text
+~~~text
 SID/
-├── action.yml             # Composite GitHub Action metadata
+├── action.yml
+├── .sid.yml
 ├── sid/
-│   ├── scanner.py         # Deterministic rules and finding model
-│   ├── reporting.py       # JSON, SARIF and Markdown reports
-│   ├── ai_triage.py       # Optional advisory layer
-│   └── cli.py             # CLI and GitHub Actions integration
+│   ├── scanner.py
+│   ├── rules/
+│   │   ├── registry.py
+│   │   ├── secret_hygiene.py
+│   │   ├── env_contracts.py
+│   │   └── infrastructure.py
+│   ├── reporting.py
+│   ├── ai_triage.py
+│   └── cli.py
 ├── tests/
-│   ├── fixtures/          # Paired vulnerable and secure configurations
-│   ├── test_scanner.py    # Rule-level tests
-│   └── test_corpus.py     # Corpus-level FP/FN checks
-├── docs/                  # Developer and test corpus documentation
-├── requirements.txt
-└── pyproject.toml
-```
+│   ├── fixtures/
+│   ├── test_core_rules.py
+│   ├── test_scanner.py
+│   └── test_corpus.py
+└── docs/
+~~~
 
 ## Security
 
-Please do not open public issues containing credentials or sensitive infrastructure details. Report suspected vulnerabilities privately to the repository maintainers through GitHub's private vulnerability reporting once enabled.
+Do not open public issues containing credentials or sensitive infrastructure details. Rotate credentials that were committed. Report suspected vulnerabilities privately to the repository maintainers through GitHub's private vulnerability reporting once enabled.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See LICENSE.

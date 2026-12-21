@@ -1,0 +1,176 @@
+from pathlib import Path
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from sid.ai_triage import triage_findings
+from sid.cli import _config_value, _load_config, _status
+from sid.scanner import scan_path
+
+
+class CoreSecurityRulesTests(unittest.TestCase):
+    def scan(self, files, packs=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, content in files.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            return scan_path(root, enabled_packs=packs)
+
+    def ids(self, findings):
+        return {finding.rule_id for finding in findings}
+
+    def test_hardcoded_source_secret_is_detected_without_echoing_value(self):
+        secret = "example-secret-value-123456"
+        findings = self.scan({"app.py": "api_key = \"" + secret + "\"\n"})
+        self.assertIn("SID-SEC-001", self.ids(findings))
+        self.assertNotIn(secret, " ".join(item.message for item in findings))
+
+    def test_comments_and_placeholder_literals_do_not_trigger_secret_rule(self):
+        source = (
+            "# api_key = \"example-secret-value-123456\"\n"
+            "api_key = \"placeholder\"\n"
+            "def read_key():\n"
+            "    return os.getenv(\"API_KEY\")\n"
+        )
+        self.assertNotIn("SID-SEC-001", self.ids(self.scan({"app.py": source})))
+
+    def test_test_directories_are_excluded_from_secret_matching(self):
+        source = "api_key = \"example-secret-value-123456\"\n"
+        self.assertNotIn("SID-SEC-001", self.ids(self.scan({"tests/test_example.py": source})))
+
+    def test_env_example_is_not_mistaken_for_a_committed_secret_file(self):
+        findings = self.scan({
+            ".gitignore": ".env\n.env.*\n!.env.example\n",
+            ".env.example": "DATABASE_URL=\n",
+        })
+        self.assertNotIn("SID-SEC-002", self.ids(findings))
+        self.assertNotIn("SID-SEC-003", self.ids(findings))
+
+    def test_env_files_need_gitignore_protection(self):
+        findings = self.scan({"app.py": "print('hello')\n"})
+        self.assertIn("SID-SEC-003", self.ids(findings))
+
+    def test_git_tracked_env_file_is_flagged_even_when_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".gitignore").write_text(".env\n.env.*\n", encoding="utf-8")
+            (root / ".env").write_text("DATABASE_URL=not-a-real-credential\n", encoding="utf-8")
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            subprocess.run(["git", "add", ".gitignore"], cwd=root, check=True)
+            subprocess.run(["git", "add", "-f", ".env"], cwd=root, check=True)
+            found = scan_path(root, enabled_packs=["core"])
+            self.assertIn("SID-SEC-002", {item.rule_id for item in found})
+
+    def test_environment_read_missing_from_template_and_deploy_is_reported(self):
+        source = "import os\nDATABASE_URL = os.getenv(\"DATABASE_URL\")\n"
+        found = self.scan({"app.py": source})
+        matching = {item.rule_id for item in found if item.rule_id.startswith("SID-ENV-")}
+        self.assertEqual(matching, {"SID-ENV-001", "SID-ENV-002"})
+
+    def test_environment_contract_accepts_template_and_kubernetes_deployment(self):
+        source = "import os\nDATABASE_URL = os.getenv(\"DATABASE_URL\")\n"
+        template = "DATABASE_URL=\n"
+        manifest = (
+            "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: app\n"
+            "spec:\n  template:\n    spec:\n      containers:\n        - name: app\n"
+            "          image: example/app:1.0\n          env:\n"
+            "            - name: DATABASE_URL\n              value: postgres://placeholder\n"
+        )
+        found = self.scan({
+            "app.py": source,
+            ".env.example": template,
+            "deploy/deployment.yaml": manifest,
+            ".gitignore": ".env\n.env.*\n!.env.example\n",
+        })
+        self.assertFalse({item.rule_id for item in found} & {"SID-ENV-001", "SID-ENV-002"})
+
+    def test_environment_present_in_template_but_missing_from_deploy_is_reported(self):
+        source = "import os\nDATABASE_URL = os.getenv(\"DATABASE_URL\")\n"
+        found = self.scan({
+            "app.py": source,
+            ".env.example": "DATABASE_URL=\n",
+            ".gitignore": ".env\n.env.*\n!.env.example\n",
+        })
+        self.assertEqual(
+            {item.rule_id for item in found if item.rule_id.startswith("SID-ENV-")},
+            {"SID-ENV-002"},
+        )
+
+    def test_docker_latest_has_explicit_rule(self):
+        found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"}, packs=["infrastructure"])
+        self.assertIn("SID-DKR-007", self.ids(found))
+
+    def test_core_pack_can_be_run_without_infrastructure_bonus_pack(self):
+        found = self.scan({
+            "Dockerfile": "FROM node:latest\n",
+            "app.py": "api_key = \"example-secret-value-123456\"\n",
+        }, packs=["core"])
+        self.assertIn("SID-SEC-001", self.ids(found))
+        self.assertNotIn("SID-DKR-001", self.ids(found))
+        self.assertNotIn("SID-DKR-007", self.ids(found))
+
+    def test_config_file_supplies_defaults_and_environment_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / ".sid.yml"
+            path.write_text(
+                "version: 1\npolicy:\n  severity_threshold: medium\n  fail_on_findings: true\n",
+                encoding="utf-8",
+            )
+            config = _load_config(path)
+            with patch.dict(os.environ, {}, clear=True):
+                self.assertEqual(_config_value(config, "policy", "severity_threshold", "SID_SEVERITY_THRESHOLD", "high"), "medium")
+                self.assertTrue(_config_value(config, "policy", "fail_on_findings", "SID_FAIL_ON_FINDINGS", False))
+            with patch.dict(os.environ, {"SID_SEVERITY_THRESHOLD": "critical"}, clear=True):
+                self.assertEqual(_config_value(config, "policy", "severity_threshold", "SID_SEVERITY_THRESHOLD", "high"), "critical")
+
+    def test_status_colours_follow_highest_finding_severity(self):
+        self.assertEqual(_status([]), "GREEN")
+        self.assertEqual(_status([{"severity": "medium"}]), "YELLOW")
+        self.assertEqual(_status([{"severity": "critical"}]), "RED")
+
+    def test_claude_triage_receives_short_redacted_context_and_returns_advisory(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self):
+                answer = {
+                    "items": [{
+                        "index": 0,
+                        "possible_false_positive": True,
+                        "confidence": "high",
+                        "priority": "P3",
+                        "rationale": "The example appears to be a test fixture.",
+                        "next_step": "Confirm the credential is not active.",
+                    }]
+                }
+                return json.dumps({"content": [{"type": "text", "text": json.dumps(answer)}]}).encode()
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            secret = "sk_live_" + "ClaudeRedactionTest123456"
+            (root / "app.py").write_text("api_key = \"" + secret + "\"\n", encoding="utf-8")
+            finding = {
+                "rule_id": "SID-SEC-001", "severity": "critical", "title": "Hard-coded secret",
+                "message": "Secret-like literal found", "file": "app.py", "line": 1,
+                "recommendation": "Rotate and remove it.",
+            }
+            with patch("sid.ai_triage.urllib.request.urlopen", return_value=Response()) as mocked:
+                results, warning = triage_findings([finding], api_key="test-key", root=root)
+            sent = json.loads(mocked.call_args.args[0].data.decode("utf-8"))
+            sent_text = json.dumps(sent)
+            self.assertIn("[REDACTED]", sent_text)
+            self.assertNotIn(secret, sent_text)
+            self.assertEqual(mocked.call_args.args[0].full_url, "https://api.anthropic.com/v1/messages")
+            self.assertEqual(mocked.call_args.args[0].headers["Anthropic-version"], "2026-10-21")
+            self.assertIsNone(warning)
+            self.assertTrue(results[0]["ai_triage"]["possible_false_positive"])
+            self.assertTrue(results[0]["ai_triage"]["advisory_only"])
+
+
+if __name__ == "__main__":
+    unittest.main()

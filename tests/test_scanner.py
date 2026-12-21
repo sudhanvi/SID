@@ -120,7 +120,7 @@ class SIDTests(unittest.TestCase):
         finding = {"rule_id": "SID-CI-001", "severity": "high", "title": "Unpinned", "message": "Mutable ref",
                    "file": "ci.yml", "line": 4, "recommendation": "Pin it", "source_snippet": "private source"}
         with patch("sid.ai_triage.urllib.request.urlopen", return_value=Response()) as mocked:
-            result, warning = triage_findings([finding], api_key="test", model="test")
+            result, warning = triage_findings([finding], api_key="test", model="test", provider="openai-compatible", base_url="https://api.openai.com/v1")
         payload = json.loads(mocked.call_args.args[0].data.decode())
         self.assertNotIn("private source", payload["messages"][1]["content"])
         self.assertIsNone(warning)

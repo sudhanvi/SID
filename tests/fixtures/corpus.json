@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "description": "Synthetic, non-production fixtures used to test SID detections and false-positive resistance.",
+  "description": "Synthetic vulnerable and secure fixtures for SID's secrets/configuration core and infrastructure bonus pack.",
   "cases": [
     {
       "id": "github-actions-vulnerable",
@@ -37,7 +37,8 @@
         "SID-DKR-003",
         "SID-DKR-004",
         "SID-DKR-005",
-        "SID-DKR-006"
+        "SID-DKR-006",
+        "SID-DKR-007"
       ]
     },
     {
@@ -90,6 +91,26 @@
       "profile": "secure",
       "area": "terraform",
       "root": "secure/terraform",
+      "expected_findings": []
+    },
+    {
+      "id": "core-vulnerable",
+      "profile": "vulnerable",
+      "area": "core",
+      "root": "vulnerable/core",
+      "expected_findings": [
+        "SID-SEC-001",
+        "SID-SEC-002",
+        "SID-SEC-003",
+        "SID-ENV-001",
+        "SID-ENV-002"
+      ]
+    },
+    {
+      "id": "core-secure",
+      "profile": "secure",
+      "area": "core",
+      "root": "secure/core",
       "expected_findings": []
     }
   ]

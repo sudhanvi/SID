@@ -39,7 +39,8 @@ def markdown_summary(findings: list[dict[str, Any]]) -> str:
                   f"**Recommended action:** {f['recommendation']}"]
         if f.get("ai_triage"):
             note = f["ai_triage"]
-            lines += ["", f"**AI triage (advisory):** {note.get('priority', '—')} · {note.get('confidence', '—')} confidence. {note.get('rationale', '')}",
+            false_positive = "possible false positive" if note.get("possible_false_positive") else "no false-positive flag"
+            lines += ["", f"**AI triage (advisory):** {note.get('priority', '—')} · {note.get('confidence', '—')} confidence · {false_positive}. {note.get('rationale', '')}",
                       f"**Suggested next step:** {note.get('next_step', '')}"]
     lines += ["", "---", "*SID detection is deterministic. AI triage, when enabled, is advisory and does not alter scan results.*"]
     return "\n".join(lines)
