@@ -16,7 +16,7 @@ class SIDTests(unittest.TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
-            return scan_path(root)
+            return scan_path(root, enabled_packs=["core", "infrastructure"])
 
     def ids(self, findings):
         return {item.rule_id for item in findings}

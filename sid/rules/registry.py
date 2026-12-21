@@ -34,7 +34,7 @@ class RuleRegistry:
         if not base.is_dir():
             raise NotADirectoryError(f"Scan path is not a directory: {base}")
 
-        selected = list(enabled_packs) if enabled_packs is not None else list(self._packs)
+        selected = list(enabled_packs) if enabled_packs is not None else ["core"]
         unknown = sorted(set(selected) - set(self._packs))
         if unknown:
             raise ValueError(f"Unknown SID rule pack(s): {', '.join(unknown)}")

@@ -11,8 +11,8 @@ from .rules.registry import REGISTRY, scan_repository
 def scan_path(root: str | Path, enabled_packs: Iterable[str] | None = None) -> list[Finding]:
     """Scan using the selected rule packs.
 
-    Both core hygiene and infrastructure packs are enabled by default.
-    Pass enabled_packs=['core'] for the focused core scanner.
+    The core secrets/configuration pack is enabled by default.
+    Pass enabled_packs=['core', 'infrastructure'] to include the bonus hardening pack.
     """
     return scan_repository(root, enabled_packs=enabled_packs)
 

@@ -101,6 +101,18 @@ class CoreSecurityRulesTests(unittest.TestCase):
             {"SID-ENV-002"},
         )
 
+
+    def test_default_scanner_uses_core_pack_only(self):
+        findings = self.scan({
+            "app.py": "api_key = \"example-secret-value-123456\"\n",
+            "Dockerfile": "FROM node:latest\n",
+            ".gitignore": ".env\n.env.*\n",
+        })
+        ids = self.ids(findings)
+        self.assertIn("SID-SEC-001", ids)
+        self.assertNotIn("SID-DKR-001", ids)
+        self.assertNotIn("SID-DKR-007", ids)
+
     def test_docker_latest_has_explicit_rule(self):
         found = self.scan({"Dockerfile": "FROM node:latest\nUSER app\n"}, packs=["infrastructure"])
         self.assertIn("SID-DKR-007", self.ids(found))
