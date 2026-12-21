@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from sid.ai_triage import triage_findings
-from sid.cli import _config_value, _load_config, _status
+from sid.cli import _config_value, _load_config, _status, _upsert_pr_comment
 from sid.scanner import scan_path
 
 
@@ -133,6 +133,36 @@ class CoreSecurityRulesTests(unittest.TestCase):
         self.assertEqual(_status([{"severity": "medium"}]), "YELLOW")
         self.assertEqual(_status([{"severity": "critical"}]), "RED")
 
+
+
+    def test_prefixed_secret_key_names_are_detected(self):
+        source = "database_password = \"example-password-placeholder-123\"\n"
+        self.assertIn("SID-SEC-001", self.ids(self.scan({"app.py": source})))
+
+    def test_pr_comment_is_created_or_updated(self):
+        for existing in (False, True):
+            with self.subTest(existing=existing), tempfile.TemporaryDirectory() as directory:
+                event_path = Path(directory) / "event.json"
+                event_path.write_text(json.dumps({"pull_request": {"number": 24}}), encoding="utf-8")
+                comments = (
+                    [{"id": 777, "body": "<!-- SID-SECURITY-REPORT --> previous"}]
+                    if existing else []
+                )
+                with patch.dict(os.environ, {
+                    "SID_GITHUB_TOKEN": "test-token",
+                    "GITHUB_REPOSITORY": "owner/repo",
+                    "GITHUB_EVENT_PATH": str(event_path),
+                    "GITHUB_API_URL": "https://api.github.com",
+                }, clear=True):
+                    with patch("sid.cli._github_api", side_effect=[comments, {}]) as api:
+                        warning = _upsert_pr_comment(
+                            [{"severity": "high", "rule_id": "SID-SEC-001"}],
+                            "A sample report",
+                        )
+                self.assertIsNone(warning)
+                self.assertEqual(api.call_args_list[0].args[0], "GET")
+                self.assertEqual(api.call_args_list[1].args[0], "PATCH" if existing else "POST")
+                self.assertIn("RED", api.call_args_list[1].args[3]["body"])
 
     def test_github_and_sid_runtime_variables_are_not_app_env_contracts(self):
         source = (

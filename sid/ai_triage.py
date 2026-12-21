@@ -10,7 +10,7 @@ from typing import Any
 DEFAULT_MODEL = "claude-sonnet-5-5"
 API_VERSION = "2026-10-21"
 SECRET_ASSIGNMENT = re.compile(
-    r"(?i)(?P<key>\b(?:api[_-]?key|client[_-]?secret|secret|token|password|passwd|private[_-]?key|access[_-]?key|auth[_-]?token)\b)(?P<sep>\s*[:=]\s*)(?P<quote>['\"])(?P<value>[^'\"]*)(?P=quote)"
+    r"(?i)(?P<key>\b(?:[A-Za-z_][A-Za-z0-9]*[_-])?(?:api[_-]?key|client[_-]?secret|secret(?:[_-]?key)?|token|password|passwd|private[_-]?key|access[_-]?key|auth[_-]?token)\b)(?P<sep>\s*[:=]\s*)(?P<quote>['\"])(?P<value>[^'\"]*)(?P=quote)"
 )
 TOKEN_PATTERNS = [
     re.compile(r"\bsk_live_[A-Za-z0-9]{8,}\b"),

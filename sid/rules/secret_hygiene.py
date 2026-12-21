@@ -16,8 +16,7 @@ SKIP_PARTS = {
 }
 ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
 SECRET_KEY = re.compile(
-    r"\b(?P<key>(?:api[_-]?key|client[_-]?secret|secret|token|password|passwd|"
-    r"private[_-]?key|access[_-]?key|auth[_-]?token))\b\s*(?:=|:)\s*"
+    r"\b(?P<key>(?:[A-Za-z_][A-Za-z0-9]*[_-])?(?:api[_-]?key|client[_-]?secret|secret(?:[_-]?key)?|token|password|passwd|private[_-]?key|access[_-]?key|auth[_-]?token))\b\s*(?:=|:)\s*"
     r"(?P<quote>['\"])(?P<value>[^'\"\r\n]{8,})(?P=quote)",
     re.IGNORECASE,
 )

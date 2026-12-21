@@ -7,7 +7,6 @@ rules:
   # Core checks are SID's primary product. Infrastructure remains an optional bonus pack.
   enabled_packs:
     - core
-    - infrastructure
 
 policy:
   fail_on_findings: false

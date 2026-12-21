@@ -35,7 +35,7 @@ The environment contract checks recognise Python environment reads such as os.ge
 | Kubernetes | SID-K8S-001 to SID-K8S-011 | Privileged containers, privilege escalation, host namespaces, root UID, hostPath, mutable images, writable root filesystem, service-account token automount, all capabilities, unconfined seccomp and host ports. |
 | Terraform | SID-TF-001 to SID-TF-004 | Public SSH/RDP ingress, broad S3 ACLs and publicly accessible databases. |
 
-Infrastructure checks are enabled by default in the starter .sid.yml. To run only the original product focus, set rules.enabled_packs to [core].
+The starter .sid.yml enables only core. Add infrastructure to rules.enabled_packs when you want the additional hardening checks.
 
 Severity is a prioritisation aid, not proof of exploitability. Review findings in the context of the application and deployment architecture.
 
@@ -95,7 +95,6 @@ scan:
 rules:
   enabled_packs:
     - core
-    - infrastructure
 
 policy:
   fail_on_findings: false
@@ -116,7 +115,7 @@ ai:
   max_findings: 20
 ~~~
 
-Set enabled_packs to [core] to use only secrets and environment consistency checks. Supported packs are core and infrastructure. Invalid pack names or config versions fail with a configuration error.
+The default pack is core, covering secrets and environment consistency. Add infrastructure to enable the GitHub Actions, Docker, Kubernetes and Terraform bonus checks. Supported packs are core and infrastructure. Invalid pack names or config versions fail with a configuration error.
 
 The .gitignore should include:
 
