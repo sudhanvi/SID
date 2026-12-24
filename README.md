@@ -21,7 +21,7 @@ SID's primary job is to catch credentials committed in application source, envir
 | Environment files | SID-SEC-003 | Medium | .gitignore does not protect both .env and .env.* patterns. |
 | Environment contract | SID-ENV-001 | Medium | A variable read by application code is absent from .env.example or another configured sanitized template. |
 | Environment contract | SID-ENV-002 | High | A variable read by application code is absent from supported deployment declarations such as Kubernetes/Compose YAML or Docker ENV. |
-| Container image | SID-CORE-001 | Medium | A Dockerfile base image explicitly uses the mutable `:latest` tag. Digest-pinned references are exempt. |
+| Container image | SID-CORE-001 | Medium | A Dockerfile `FROM` line or a Compose `image:` value explicitly uses the mutable `:latest` tag. Digest-pinned references are exempt. |
 
 Source secret checks currently cover Python, JavaScript, TypeScript, Go, Ruby and PHP source files. They ignore comments and common tests, fixtures, documentation and generated-code directories to reduce false positives. This is a heuristic scanner, not a replacement for a dedicated secret-history scanner. The committed `.env` check reads Git's index. It flags an `.env` or `.env.production` only when Git tracks it. A folder copied outside a Git repository does not provide enough information to establish whether a file was committed, and an ignored but untracked `.env` is not reported as committed. The unit and corpus tests cover committed, untracked and non-Git cases. Rotate a credential if it was ever committed, even after deleting the file.
 
